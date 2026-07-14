@@ -1,47 +1,53 @@
 ---
 name: bug-reproducer
-description: Turn bug reports, stack traces, error messages, screenshots, failing behavior, support tickets, or regression descriptions into minimal reproducible cases and regression tests, then propose and prove a fix with red-to-green evidence. Use when Codex needs to reproduce a software bug, isolate a failure, distinguish a product defect from environment or test setup problems, create a failing test, diagnose root cause, or verify that an approved fix resolves the reported behavior without regressions. Always require explicit approval before creating reproduction files and separate approval before changing production code.
+description: Find likely software bugs in a codebase, rank concrete bug candidates, and prove or reject them with focused regression tests before proposing a fix. Also turn bug reports, stack traces, screenshots, failing behavior, support tickets, and regressions into minimal reproducible cases with red-to-green evidence. Use when Codex needs to hunt for unknown bugs, audit code for correctness defects, test suspicious edge cases, reproduce a reported failure, isolate root cause, or verify that an approved fix works without regressions. Always require explicit approval before creating reproduction files and separate approval before changing production code.
 ---
 
 # Bug Reproducer
 
-Convert an ambiguous bug report into evidence: first reproduce the claimed behavior for the right reason, then prove an approved fix with the same test.
+Turn a codebase or bug report into evidence. When no bug is supplied, discover concrete candidates from the code and its contracts, then try to prove the strongest candidates with focused tests. Never present a suspicion as a confirmed bug.
 
 ## Enforce two approval gates
 
-Treat invocation of `$bug-reproducer` as consent to inspect only. Even when the user says `fix`, `apply`, or `do it`, do not interpret the initial request as approval for an unseen change.
+Treat invocation of `$bug-reproducer` as consent to inspect only. Even when the user says `find and fix`, `apply`, or `do it`, do not interpret the initial request as approval for unseen changes.
 
-Before either approval, do not create or edit project files, install dependencies, run formatters or migrations, modify configuration, generate reports, create worktrees, or execute commands likely to mutate project state. Read source, configuration, existing tests, logs supplied by the user, and Git history. Run an existing targeted test only when it is clearly safe and does not require project changes.
+Before either approval, do not create or edit project files, install dependencies, run formatters or migrations, modify configuration, generate reports, create worktrees, or execute commands likely to mutate project state. Read source, configuration, documentation, existing tests, user-supplied logs, and Git history. Run an existing targeted test only when it is clearly safe and does not require project changes.
 
-### Gate 1 — reproduction
+### Gate 1 — test the candidate
 
-After read-only inspection, present and stop at:
+After read-only discovery or report inspection, present and stop at:
 
 ```markdown
-## Proposed reproduction
+## Bug candidates
 
-- Reported behavior:
-- Expected behavior:
-- Suspected path: file and line
+| # | Candidate | Contract evidence | Trigger | Location | Confidence |
+|---|---|---|---|---|---|
+| 1 | ... | ... | ... | file:line | high/medium |
+
+## Proposed bug test
+
+- Candidate(s) to test:
+- Why each could be a real bug:
 - Exact files to create or edit:
 - Minimal fixture/input:
 - Test or harness command:
-- Signal that will confirm the bug:
+- Signal that will confirm each bug:
 - Main risk or uncertainty:
 
-No project files have been modified. Do you want me to create and run this reproduction?
+No project files have been modified. Do you want me to create and run these tests?
 ```
 
-Continue only after explicit approval. Approval covers only the displayed reproduction files and command.
+List only candidates backed by a reachable code path, a defensible expected behavior, and a specific triggering input or state. Approval covers only the displayed reproduction files and commands. Test one strong candidate by default; batch at most three only when their files and commands are all explicit.
 
-### Gate 2 — fix
+### Gate 2 — fix a proven bug
 
-After the bug is genuinely reproduced and the root cause is isolated, present and stop at:
+After a candidate is genuinely reproduced and the root cause is isolated, present and stop at:
 
 ```markdown
 ## Proposed fix
 
 - Reproduction status: REPRODUCED
+- Proven bug:
 - Root cause:
 - Exact production files to change:
 - Proposed transformation:
@@ -49,65 +55,72 @@ After the bug is genuinely reproduced and the root cause is isolated, present an
 - Regression and broader test plan:
 - Main risk:
 
-The reproduction exists, but no production fix has been applied. Do you want me to apply this exact fix?
+The bug is proven by a failing test, but no production fix has been applied. Do you want me to apply this exact fix?
 ```
 
-Continue only after explicit approval. If the file list, dependencies, public behavior, or approach changes, request fresh approval. Never bundle an unrelated cleanup or second fix into the approved patch.
+Continue only after explicit approval. If the file list, dependencies, public behavior, or approach changes, request fresh approval. Never bundle unrelated cleanup or another fix into the approved patch.
 
 ## Choose the workflow
 
-- `reproduce-only` — Stop after a minimal failing case is proven. Use when the user asks only to reproduce, isolate, or write a regression test.
-- `prove-fix` — Default when the user asks to fix or resolve the bug. Use both approval gates, preserve the reproducer, and prove red to green.
-- `flaky` — Reproduce timing, ordering, seed, isolation, or concurrency-dependent failures across repeated controlled runs. Do not label a single intermittent failure as reproduced.
+- `hunt-and-prove` — Default when no specific bug is supplied. Discover, rank, and test likely correctness bugs.
+- `reproduce-only` — Stop after a minimal failing case is proven. Use when the user asks only to find, reproduce, isolate, or write regression tests.
+- `prove-fix` — Use for a reported bug or after a discovered candidate is proven and the user wants it fixed. Apply both approval gates and prove red to green.
+- `flaky` — Reproduce timing, ordering, seed, isolation, or concurrency-dependent failures across repeated controlled runs. Do not label one intermittent failure as reproduced.
 
-## Run the workflow
+## Run hunt-and-prove
 
-### 1. Normalize the report
+### 1. Map the project read-only
 
-- Restate expected behavior, actual behavior, triggering action/input, environment, frequency, and last-known-good version.
-- Separate observed facts from assumptions.
-- Remove secrets, credentials, personal data, and irrelevant log noise from artifacts.
-- Ask only for missing information that blocks safe investigation; otherwise continue with stated assumptions.
+- Identify runtime, entry points, public interfaces, data boundaries, test framework, existing commands, and high-change or high-risk modules.
+- Derive intended behavior from tests, types, schemas, documentation, callers, UI copy, API contracts, and invariants. Prefer explicit contracts over personal style preferences.
+- Inspect recent changes only when repository history is available; do not assume old code is correct.
+- Read `references/bug-discovery-playbook.md` before ranking candidates.
 
-### 2. Inspect read-only
+### 2. Generate concrete candidates
 
-- Map the report to likely entry points, tests, data transformations, UI states, API handlers, queries, and recent changes.
-- Inspect existing test conventions and commands before proposing new files.
-- Prefer the narrowest layer that can express the user-visible failure without mocking away the suspected cause.
-- Read `references/reproduction-playbook.md` when selecting a reproduction strategy.
+- Trace user-controlled or boundary inputs through real reachable paths.
+- Look for falsifiable defects: off-by-one boundaries, inverted conditions, missing empty/null handling, unsafe state transitions, ordering or deduplication errors, stale cache keys, permission gaps, precision/time-zone mistakes, async races, inconsistent validation, and error paths that violate the surrounding contract.
+- For every candidate, identify the exact path, triggering input/state, expected result, likely actual result, and evidence for the expectation.
+- Reject vague possibilities such as “this could be null” unless the codebase permits null and the path mishandles it.
+- Do not call security posture, performance, formatting, maintainability, or missing features a bug unless they violate a concrete product contract.
 
-### 3. Request reproduction approval
+### 3. Rank before testing
 
-- Show Gate 1 with exact files, fixture, command, expected failing signal, and uncertainty.
-- State that no project files have been modified.
-- Stop and wait.
+Rank candidates using:
 
-### 4. Build the minimal reproduction
+1. Contract strength — Is expected behavior explicit in tests, types, docs, schemas, callers, or consistent nearby behavior?
+2. Reachability — Can a real caller or valid input reach the path?
+3. Reproducibility — Can a small deterministic test distinguish correct from incorrect behavior?
+4. Impact — Does it affect outputs, data, permissions, crashes, or a user-visible workflow?
+
+Show no more than five candidates and label confidence `high`, `medium`, or `low`. Do not propose testing low-confidence candidates while a stronger one exists. If no candidate survives this filter, return `NO_BUG_PROVEN` and identify the next useful evidence instead of inventing a bug.
+
+### 4. Request Gate 1 approval
+
+- Show the ranked shortlist and the exact test plan for the strongest one to three candidates.
+- Name every file and command that approval would cover.
+- State that no project files have been modified, then stop and wait.
+
+### 5. Test approved candidates
 
 - Create only the approved test or harness.
-- Use deterministic inputs and the smallest fixture that preserves the failure.
-- Assert the intended behavior, not the current bug.
-- Run the narrow command and capture evidence with `scripts/capture_command.py` when appropriate:
+- Use deterministic inputs and the smallest fixture that reaches the real production path.
+- Assert the intended contract, not the current implementation.
+- Capture the narrow command with `scripts/capture_command.py` when appropriate:
 
 ```bash
 python3 scripts/capture_command.py --label reproduced --output reproduced.json -- npm test -- path/to/regression.test.ts
 ```
 
-- Confirm the test fails because of the reported behavior. Syntax errors, missing dependencies, invalid fixtures, network outages, timeouts without diagnosis, or unrelated failing tests are not reproductions.
-- Return `NOT_REPRODUCED` or `INCONCLUSIVE` honestly when the expected signal is absent.
+- Confirm that a failure matches the predicted behavior and cause. Syntax errors, missing dependencies, invalid fixtures, unrelated failures, and assertions built on an unsupported assumption reject or invalidate the candidate.
+- Return `REPRODUCED`, `NOT_REPRODUCED`, or `INCONCLUSIVE` for each tested candidate. Delete or clearly separate rejected speculative tests unless the user asks to retain them.
+- Stop after evidence when the user requested discovery or reproduction only. Do not slide into production changes.
 
-### 5. Isolate root cause
+### 6. Isolate and offer the fix
 
-- Trace the reproduced failure to the smallest responsible condition.
-- Distinguish root cause from the line where the error surfaced.
-- Check boundaries, nullability, ordering, state transitions, time zones, retries, caching, concurrency, permissions, and data-shape assumptions when relevant.
-- Keep alternative hypotheses until evidence rules them out.
-
-### 6. Request fix approval
-
-- Show Gate 2 with the root cause, exact production files, transformation, preserved behavior, test plan, and risk.
-- State that the reproduction exists but no production fix has been applied.
-- Stop and wait.
+- Trace a reproduced failure to the smallest responsible condition and distinguish root cause from the line where it surfaces.
+- Show Gate 2 with exact production files, transformation, preserved behavior, checks, and risk.
+- Stop and wait for separate approval.
 
 ### 7. Apply only the approved fix
 
@@ -118,56 +131,66 @@ python3 scripts/capture_command.py --label reproduced --output reproduced.json -
 
 ### 8. Prove red to green
 
-- Run the exact same targeted command used for the failing evidence.
+- Run the exact same targeted command used for failing evidence.
 - Run the broadest relevant suite, typecheck, lint, or build.
-- Capture the fixed run, then classify both artifacts:
+- Capture and classify the fixed run:
 
 ```bash
 python3 scripts/capture_command.py --label fixed --output fixed.json -- npm test -- path/to/regression.test.ts
 python3 scripts/compare_evidence.py reproduced.json fixed.json result.json --reproduction confirmed --full-suite passed
 ```
 
-- A passing targeted test with a failing relevant suite is `FIX_REGRESSION`, not a proven fix.
-- A passing test with no broader verification is `FIX_UNVERIFIED` unless the project genuinely has no broader checks and that limitation is explicit.
+- Classify a passing targeted test with a failing relevant suite as `FIX_REGRESSION`.
+- Classify a passing targeted test without broader evidence as `FIX_UNVERIFIED`, unless the project genuinely has no broader checks and that limitation is explicit.
+
+## Handle an existing bug report
+
+When the user supplies a symptom, error, screenshot, stack trace, or failing behavior:
+
+1. Restate expected behavior, actual behavior, trigger, environment, frequency, and last-known-good version.
+2. Separate observed facts from assumptions and remove secrets or personal data.
+3. Map the report to likely paths and existing test conventions.
+4. Skip broad discovery, but use the same Gate 1, reproduction integrity, Gate 2, and red-to-green proof.
+5. Read `references/reproduction-playbook.md` when selecting the smallest credible layer.
 
 ## Use evidence labels precisely
 
-- `REPRODUCED` — The minimal case fails deterministically for the reported reason.
-- `NOT_REPRODUCED` — The approved case does not produce the reported failure.
+- `REPRODUCED` — A focused case fails deterministically for the predicted or reported reason.
+- `NOT_REPRODUCED` — The approved case does not produce the predicted failure.
+- `NO_BUG_PROVEN` — Read-only discovery or approved candidate tests did not prove a correctness defect.
 - `INCONCLUSIVE` — Environment, nondeterminism, missing access, or ambiguous signals prevent a conclusion.
-- `STILL_FAILING` — The same reproducer continues to fail after the attempted fix.
+- `STILL_FAILING` — The same reproducer continues to fail after an attempted fix.
 - `FIX_UNVERIFIED` — The reproducer passes, but broader correctness evidence is missing.
 - `FIX_REGRESSION` — The reproducer passes or changes, but relevant correctness checks fail.
 - `FIX_PROVEN` — The same reproducer goes red to green and relevant broader checks pass.
 
-Never claim a bug is reproduced from matching error text alone when the cause differs. Never claim a fix from code inspection without red-to-green evidence.
+Never claim a bug from code inspection alone. Never claim a fix without red-to-green evidence.
 
 ## Create the native report
 
 After a completed approved workflow, create:
 
-- `outputs/bug-reproducer-evidence.json` — captured red/green evidence and classification.
-- `outputs/bug-reproducer-report.md` — user-facing report that opens directly in Codex and renders on GitHub.
+- `outputs/bug-reproducer-evidence.json` — captured test evidence and classification.
+- `outputs/bug-reproducer-report.md` — native report that opens directly in Codex and renders on GitHub.
 
-Prepare context JSON following `references/report-schema.md`, then run:
+Prepare context JSON following `references/report-schema.md`, including discovery scope and ranked candidates when using `hunt-and-prove`, then run:
 
 ```bash
 python3 scripts/generate_report.py result.json context.json outputs/bug-reproducer-report.md
 ```
 
-Include the original report, minimal reproduction, root cause, approvals and scope, changed files, red/green commands, output excerpts, broader checks, limitations, and residual risks. Link the Markdown report in the final response.
+Include discovery evidence, tested candidates, minimal reproduction, root cause, approvals and scope, changed files, red/green commands, broader checks, limitations, and residual risks. Link the Markdown report in the final response.
 
 ## Hand off
 
-Lead with the evidence label, then report:
+Lead with the strongest evidence label, then report:
 
-1. What reproduced the bug
-2. Why the failure matches the report
-3. Root cause
-4. Approved fix and changed files
-5. Red-to-green evidence
-6. Broader checks
-7. Limitations and residual risk
-8. Link to `outputs/bug-reproducer-report.md`
+1. Scope inspected and candidates considered
+2. Candidate tests and outcomes
+3. What reproduced and why the failure is credible
+4. Root cause, if proven
+5. Approved fix and red-to-green evidence, if requested
+6. Broader checks, limitations, and residual risk
+7. Link to `outputs/bug-reproducer-report.md`
 
-If the bug cannot be reproduced, preserve the user's project and explain the next highest-value observation needed.
+If no bug is proven, preserve the project and say so plainly. A clean hunt is evidence about the inspected scope, not proof that the entire codebase has no bugs.

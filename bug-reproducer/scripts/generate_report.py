@@ -13,6 +13,7 @@ STATUS_META = {
     "FIX_PROVEN": ("✅", "Bug reproduced and fix proven"),
     "REPRODUCED": ("🔴", "Bug reproduced"),
     "NOT_REPRODUCED": ("⚪", "Bug not reproduced"),
+    "NO_BUG_PROVEN": ("⚪", "No candidate bug was proven"),
     "INCONCLUSIVE": ("⚠️", "Evidence inconclusive"),
     "STILL_FAILING": ("❌", "Bug still failing"),
     "FIX_UNVERIFIED": ("⚠️", "Fix not fully verified"),
@@ -94,6 +95,31 @@ def check_rows(value: Any) -> list[str]:
     return rows or ["| Checks | ⚠️ unknown | No checks supplied |"]
 
 
+def candidate_rows(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    rows = []
+    for index, item in enumerate(value, start=1):
+        if not isinstance(item, dict):
+            continue
+        rows.append(
+            "| "
+            + " | ".join(
+                [
+                    str(index),
+                    cell(item.get("candidate")),
+                    cell(item.get("contract")),
+                    cell(item.get("trigger")),
+                    cell(item.get("location")),
+                    cell(item.get("confidence")),
+                    cell(item.get("outcome")),
+                ]
+            )
+            + " |"
+        )
+    return rows
+
+
 def build_report(evidence: dict[str, Any], context: dict[str, Any]) -> str:
     status = text(evidence.get("status"), "INCONCLUSIVE").upper()
     icon, headline = STATUS_META.get(status, ("⚠️", "Evidence status unavailable"))
@@ -103,6 +129,23 @@ def build_report(evidence: dict[str, Any], context: dict[str, Any]) -> str:
     command_blocks = [f"```bash\n{text(command)}\n```" for command in reproduce_commands]
     if not command_blocks:
         command_blocks = [f"```bash\n{command_string(before.get('command'))}\n```"]
+
+    candidates = candidate_rows(context.get("candidates"))
+    discovery_scope = bullets(context.get("discovery_scope"), "Scope not supplied.")
+    discovery_section = []
+    if candidates or context.get("mode") == "hunt-and-prove":
+        discovery_section = [
+            "## Discovery scope",
+            "",
+            *discovery_scope,
+            "",
+            "## Ranked and tested candidates",
+            "",
+            "| # | Candidate | Contract evidence | Trigger | Location | Confidence | Outcome |",
+            "|---:|---|---|---|---|---|---|",
+            *(candidates or ["| — | No testable candidate | — | — | — | — | NO_BUG_PROVEN |"]),
+            "",
+        ]
 
     lines = [
         "# Bug Reproducer",
@@ -116,6 +159,7 @@ def build_report(evidence: dict[str, Any], context: dict[str, Any]) -> str:
         f"**Environment:** {text(context.get('environment'))}  ",
         f"**Generated:** {text(context.get('generated_at'))}",
         "",
+        *discovery_section,
         "## Original report",
         "",
         text(context.get("original_report")),

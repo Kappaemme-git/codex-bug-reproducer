@@ -80,7 +80,7 @@ function main() {
   console.log(`Location: ${destination}`);
   console.log("");
   console.log("Restart Codex, then run:");
-  console.log("  Use $bug-reproducer to inspect this bug and propose a minimal reproduction.");
+  console.log("  Use $bug-reproducer to scan this codebase for likely bugs, rank the strongest candidates, and ask before creating tests or changing code.");
 }
 
 try {

@@ -7,7 +7,19 @@ Create a JSON object with these fields before running `generate_report.py`:
   "title": "Page one skips the first results",
   "project": "Example project",
   "generated_at": "2026-07-14",
-  "original_report": "Requesting page=1 returns items 6-10 instead of 1-5.",
+  "mode": "hunt-and-prove",
+  "original_report": "No bug supplied; inspect the codebase for likely correctness defects.",
+  "discovery_scope": ["pagination.py", "existing tests and README contract"],
+  "candidates": [
+    {
+      "candidate": "Page one skips the first results",
+      "location": "/absolute/path/pagination.py:2",
+      "contract": "README and callers treat page numbers as one-based.",
+      "trigger": "paginate(items, page=1, per_page=5)",
+      "confidence": "high",
+      "outcome": "REPRODUCED"
+    }
+  ],
   "expected": "Page one returns the first five items.",
   "actual": "Page one starts at item six.",
   "environment": "Python 3.13, local test environment",
@@ -33,3 +45,5 @@ Create a JSON object with these fields before running `generate_report.py`:
 ```
 
 Use absolute paths for files so Codex can render clickable links. Keep command output and exit codes in the evidence JSON; do not manually rewrite them in context.
+
+Use an empty `candidates` list and describe the supplied symptom in `original_report` when a user provides a known bug. For discovery mode, record every candidate approved for testing and use `outcome` values such as `REPRODUCED`, `NOT_REPRODUCED`, or `INCONCLUSIVE`.

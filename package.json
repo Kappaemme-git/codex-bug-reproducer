@@ -1,7 +1,7 @@
 {
   "name": "codex-bug-reproducer",
-  "version": "0.1.0",
-  "description": "A consent-first Codex skill that reproduces software bugs and proves approved fixes with red-to-green evidence.",
+  "version": "0.2.0",
+  "description": "A consent-first Codex skill that finds likely bugs, proves them with tests, and verifies approved fixes.",
   "license": "MIT",
   "author": "Francesco Mistero",
   "repository": {
@@ -25,6 +25,8 @@
     "codex",
     "skill",
     "debugging",
+    "bug-finder",
+    "bug-hunting",
     "bug-reproduction",
     "regression-test",
     "testing",

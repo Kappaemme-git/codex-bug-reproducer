@@ -1,4 +1,4 @@
 interface:
   display_name: "Bug Reproducer"
-  short_description: "Reproduce bugs and prove approved fixes"
-  default_prompt: "Use $bug-reproducer to inspect this bug, propose a minimal reproduction, and wait for my approval before changing project files."
+  short_description: "Find likely bugs and prove them with tests"
+  default_prompt: "Use $bug-reproducer to scan this codebase for likely bugs, rank the strongest candidates, and ask before creating tests or changing code."

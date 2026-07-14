@@ -1,15 +1,16 @@
 # Codex Bug Reproducer
 
-A consent-first Codex skill that turns bug reports, stack traces, screenshots, and failing behavior into minimal reproducible cases, then proves approved fixes with red-to-green evidence.
+A consent-first Codex skill that scans a codebase for likely bugs, ranks concrete candidates, and proves or rejects them with focused tests. It can also turn bug reports, stack traces, screenshots, and failing behavior into minimal reproducible cases, then prove approved fixes with red-to-green evidence.
 
-Bug Reproducer does not claim a bug from matching error text and does not claim a fix because the patch looks plausible. It creates the smallest credible regression test, confirms that it fails for the reported reason, runs the exact same test after an approved fix, and verifies the broader project checks.
+You do not need to know the bug first. Bug Reproducer inspects contracts, boundaries, state transitions, error paths, and real callers to identify specific triggering cases. It never claims a bug from code inspection alone: a candidate becomes a proven bug only when an approved focused test fails for the predicted reason.
 
 ## What it does
 
-- Converts bug reports into explicit expected and actual behavior
-- Maps failures to likely code paths using read-only inspection
+- Finds likely correctness bugs without requiring a bug report
+- Ranks candidates by contract evidence, reachability, reproducibility, and impact
+- Shows the exact trigger, expected result, likely actual result, and source location
 - Requires approval before creating reproduction files
-- Builds minimal deterministic tests or harnesses
+- Builds focused deterministic tests for the strongest approved candidates
 - Rejects setup errors and unrelated failures as false reproductions
 - Isolates the root cause
 - Requires separate approval before changing production code
@@ -33,27 +34,27 @@ Restart Codex after installation.
 
 ## Usage
 
-Call it directly in a project:
+Open any project and call it directly:
 
 ```text
-$bug-reproducer
+Use $bug-reproducer to scan this codebase for likely bugs, rank the strongest candidates, and ask before creating tests or changing code.
 ```
 
-Or provide the report:
+You can also provide a known bug:
 
 ```text
 Use $bug-reproducer to investigate this bug: requesting page 1 skips the first results. Propose a minimal reproduction and wait for my approval before changing project files.
 ```
 
-For a reproduction without a production fix:
+For discovery and tests without a production fix:
 
 ```text
-Use $bug-reproducer in reproduce-only mode to turn this stack trace into a minimal failing test. Ask before creating any files.
+Use $bug-reproducer in reproduce-only mode to find and prove likely bugs in this project. Do not change production code.
 ```
 
 ## Two approval gates
 
-The first approval covers only the proposed test or reproduction harness. After the bug is reproduced, the skill explains the root cause and requests a separate approval for the exact production patch.
+The first approval covers only the displayed candidate tests or reproduction harness. After a bug is proven, the skill explains the root cause and requests a separate approval for the exact production patch.
 
 If the required files or approach change, it must stop and ask again. It cannot use a broad initial instruction as permission to modify the project.
 
@@ -61,6 +62,7 @@ If the required files or approach change, it must stop and ask again. It cannot 
 
 - `REPRODUCED`
 - `NOT_REPRODUCED`
+- `NO_BUG_PROVEN`
 - `INCONCLUSIVE`
 - `STILL_FAILING`
 - `FIX_UNVERIFIED`
