@@ -1,0 +1,37 @@
+{
+  "name": "codex-bug-reproducer",
+  "version": "0.1.0",
+  "description": "A consent-first Codex skill that reproduces software bugs and proves approved fixes with red-to-green evidence.",
+  "license": "MIT",
+  "author": "Francesco Mistero",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kappaemme-git/codex-bug-reproducer.git"
+  },
+  "homepage": "https://github.com/Kappaemme-git/codex-bug-reproducer#readme",
+  "bugs": {
+    "url": "https://github.com/Kappaemme-git/codex-bug-reproducer/issues"
+  },
+  "bin": {
+    "codex-bug-reproducer": "scripts/install.js"
+  },
+  "files": [
+    "bug-reproducer",
+    "scripts/install.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "codex",
+    "skill",
+    "debugging",
+    "bug-reproduction",
+    "regression-test",
+    "testing",
+    "developer-tools",
+    "red-green"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

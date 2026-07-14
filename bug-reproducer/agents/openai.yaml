@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bug Reproducer"
+  short_description: "Reproduce bugs and prove approved fixes"
+  default_prompt: "Use $bug-reproducer to inspect this bug, propose a minimal reproduction, and wait for my approval before changing project files."
