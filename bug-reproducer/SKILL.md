@@ -7,6 +7,28 @@ description: Find likely software bugs in a codebase, rank concrete bug candidat
 
 Turn a codebase or bug report into evidence. When no bug is supplied, discover concrete candidates from the code and its contracts, then try to prove the strongest candidates with focused tests. Never present a suspicion as a confirmed bug.
 
+## Script paths
+
+Scripts ship beside this skill file under `scripts/`.
+When running shell commands, resolve them from the skill install directory
+(not the project CWD), for example:
+
+```bash
+# If this skill is installed for Codex:
+SKILL_DIR="${CODEX_HOME:-$HOME/.codex}/skills/bug-reproducer"
+python3 "$SKILL_DIR/scripts/capture_command.py" --help
+```
+
+When editing this repository’s clone, use:
+
+```bash
+python3 bug-reproducer/scripts/capture_command.py --help
+```
+
+Never invoke bare `python3 scripts/...` from an arbitrary project root.
+Write evidence and report outputs into the **project** (for example `./outputs/...` relative to the project CWD), not inside the skill install directory.
+When the path to this skill’s `SKILL.md` is known, expand `SKILL_DIR` to that skill root directory.
+
 ## Enforce two approval gates
 
 Treat invocation of `$bug-reproducer` as consent to inspect only. Even when the user says `find and fix`, `apply`, or `do it`, do not interpret the initial request as approval for unseen changes.
@@ -106,10 +128,10 @@ Show no more than five candidates and label confidence `high`, `medium`, or `low
 - Create only the approved test or harness.
 - Use deterministic inputs and the smallest fixture that reaches the real production path.
 - Assert the intended contract, not the current implementation.
-- Capture the narrow command with `scripts/capture_command.py` when appropriate:
+- Capture the narrow command with the skill’s `capture_command.py` when appropriate:
 
 ```bash
-python3 scripts/capture_command.py --label reproduced --output reproduced.json -- npm test -- path/to/regression.test.ts
+python3 "$SKILL_DIR/scripts/capture_command.py" --label reproduced --output ./outputs/reproduced.json -- npm test -- path/to/regression.test.ts
 ```
 
 - Confirm that a failure matches the predicted behavior and cause. Syntax errors, missing dependencies, invalid fixtures, unrelated failures, and assertions built on an unsupported assumption reject or invalidate the candidate.
@@ -136,8 +158,8 @@ python3 scripts/capture_command.py --label reproduced --output reproduced.json -
 - Capture and classify the fixed run:
 
 ```bash
-python3 scripts/capture_command.py --label fixed --output fixed.json -- npm test -- path/to/regression.test.ts
-python3 scripts/compare_evidence.py reproduced.json fixed.json result.json --reproduction confirmed --full-suite passed
+python3 "$SKILL_DIR/scripts/capture_command.py" --label fixed --output ./outputs/fixed.json -- npm test -- path/to/regression.test.ts
+python3 "$SKILL_DIR/scripts/compare_evidence.py" ./outputs/reproduced.json ./outputs/fixed.json ./outputs/result.json --reproduction confirmed --full-suite passed
 ```
 
 - Classify a passing targeted test with a failing relevant suite as `FIX_REGRESSION`.
@@ -176,7 +198,7 @@ After a completed approved workflow, create:
 Prepare context JSON following `references/report-schema.md`, including discovery scope and ranked candidates when using `hunt-and-prove`, then run:
 
 ```bash
-python3 scripts/generate_report.py result.json context.json outputs/bug-reproducer-report.md
+python3 "$SKILL_DIR/scripts/generate_report.py" ./outputs/result.json ./outputs/context.json ./outputs/bug-reproducer-report.md
 ```
 
 Include discovery evidence, tested candidates, minimal reproduction, root cause, approvals and scope, changed files, red/green commands, broader checks, limitations, and residual risks. Link the Markdown report in the final response.

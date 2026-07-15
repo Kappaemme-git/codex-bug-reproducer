@@ -34,6 +34,8 @@ Restart Codex after installation.
 
 ## Usage
 
+Evidence tooling scripts live under the installed skill root (`~/.codex/skills/bug-reproducer/scripts/`), not under an arbitrary project’s `scripts/` directory. Resolve them from the skill install path (or `bug-reproducer/scripts/` when working in this repository).
+
 Open any project and call it directly:
 
 ```text
