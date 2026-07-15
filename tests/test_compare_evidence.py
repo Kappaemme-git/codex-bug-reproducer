@@ -41,6 +41,10 @@ class ClassifyTests(unittest.TestCase):
         )
         self.assertEqual(status, "INCONCLUSIVE")
         self.assertIn("exact same targeted command", reason)
+        self.assertIn("a.test.ts", reason)
+        self.assertIn("b.test.ts", reason)
+        self.assertIn("before=", reason)
+        self.assertIn("after=", reason)
 
     def test_before_pass(self):
         before = capture(exit_code=0)

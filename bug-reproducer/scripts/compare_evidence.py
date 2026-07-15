@@ -19,6 +19,18 @@ def load(path: Path) -> dict[str, Any]:
     return data
 
 
+def _command_snippet(command: Any, limit: int = 200) -> str:
+    if isinstance(command, list):
+        rendered = json.dumps(command, ensure_ascii=False)
+    elif command is None:
+        rendered = "<missing>"
+    else:
+        rendered = str(command)
+    if len(rendered) > limit:
+        return rendered[: limit - 3] + "..."
+    return rendered
+
+
 def classify(
     before: dict[str, Any],
     after: dict[str, Any],
@@ -26,7 +38,13 @@ def classify(
     full_suite: str,
 ) -> tuple[str, str]:
     if before.get("command") != after.get("command"):
-        return "INCONCLUSIVE", "Before and after did not run the exact same targeted command."
+        before_cmd = _command_snippet(before.get("command"))
+        after_cmd = _command_snippet(after.get("command"))
+        return (
+            "INCONCLUSIVE",
+            "Before and after did not run the exact same targeted command. "
+            f"before={before_cmd} after={after_cmd}",
+        )
     if before.get("timed_out"):
         return "INCONCLUSIVE", "The original run timed out without a confirmed causal signal."
     if before.get("exit_code") == 0:

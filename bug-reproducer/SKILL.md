@@ -154,6 +154,8 @@ python3 "$SKILL_DIR/scripts/capture_command.py" --label reproduced --output ./ou
 ### 8. Prove red to green
 
 - Run the exact same targeted command used for failing evidence.
+- Capture before and after with the **identical** command argv. Prefer re-running the stored command list from the before JSON rather than retyping.
+- `compare_evidence` requires exact argv list equality; mismatched commands are `INCONCLUSIVE` (the reason includes both command snippets).
 - Run the broadest relevant suite, typecheck, lint, or build.
 - Capture and classify the fixed run. `--reproduction` is required; use `confirmed` only when the failing run matches the predicted bug:
 
@@ -194,6 +196,16 @@ After a completed approved workflow, create:
 
 - `outputs/bug-reproducer-evidence.json` — captured test evidence and classification.
 - `outputs/bug-reproducer-report.md` — native report that opens directly in Codex and renders on GitHub.
+
+For discovery or reproduce-only outcomes without a fix, build evidence with `write_status_evidence.py` (or a minimal hand-authored object documented in `references/report-schema.md`) using statuses such as `REPRODUCED`, `NOT_REPRODUCED`, or `NO_BUG_PROVEN`. Empty `after` is valid when no fix was attempted:
+
+```bash
+python3 "$SKILL_DIR/scripts/write_status_evidence.py" \
+  --status REPRODUCED \
+  --reason "Focused test failed for the predicted defect." \
+  --before ./outputs/reproduced.json \
+  --output ./outputs/bug-reproducer-evidence.json
+```
 
 Prepare context JSON following `references/report-schema.md`, including discovery scope and ranked candidates when using `hunt-and-prove`, then run:
 
