@@ -18,26 +18,35 @@ SECRET_PATTERNS = [
     re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s]+"),
     re.compile(r"(?i)((?:api[_-]?key|access[_-]?token|token|password|secret)\s*[:=]\s*)[^\s]+"),
     re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|npm_[A-Za-z0-9]{20,})\b"),
+    re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bsk-proj-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
 ]
 
 
-def redact(value: str) -> str:
+def redact(value: str) -> tuple[str, bool]:
     result = value
+    did_redact = False
     for pattern in SECRET_PATTERNS:
         if pattern.groups:
-            result = pattern.sub(r"\1[REDACTED]", result)
+            updated = pattern.sub(r"\1[REDACTED]", result)
         else:
-            result = pattern.sub("[REDACTED]", result)
-    return result
+            updated = pattern.sub("[REDACTED]", result)
+        if updated != result:
+            did_redact = True
+        result = updated
+    return result, did_redact
 
 
-def limit_output(value: str, maximum: int) -> tuple[str, bool]:
-    cleaned = redact(value)
+def limit_output(value: str, maximum: int) -> tuple[str, bool, bool]:
+    cleaned, did_redact = redact(value)
     if len(cleaned) <= maximum:
-        return cleaned, False
+        return cleaned, False, did_redact
     head = maximum // 2
     tail = maximum - head
-    return cleaned[:head] + "\n... [output truncated] ...\n" + cleaned[-tail:], True
+    return cleaned[:head] + "\n... [output truncated] ...\n" + cleaned[-tail:], True, did_redact
 
 
 def main() -> None:
@@ -79,8 +88,8 @@ def main() -> None:
         stderr_raw = (error.stderr or b"").decode("utf-8", errors="replace")
     duration_ms = (time.perf_counter_ns() - started) / 1_000_000
 
-    stdout, stdout_truncated = limit_output(stdout_raw, args.max_output)
-    stderr, stderr_truncated = limit_output(stderr_raw, args.max_output)
+    stdout, stdout_truncated, stdout_redacted = limit_output(stdout_raw, args.max_output)
+    stderr, stderr_truncated, stderr_redacted = limit_output(stderr_raw, args.max_output)
     result = {
         "schema_version": 1,
         "label": args.label,
@@ -95,7 +104,7 @@ def main() -> None:
         "stderr": stderr,
         "stdout_truncated": stdout_truncated,
         "stderr_truncated": stderr_truncated,
-        "secrets_redacted": True,
+        "secrets_redacted": stdout_redacted or stderr_redacted,
     }
     output = args.output.expanduser().resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
