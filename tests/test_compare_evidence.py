@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bug-reproducer" / "scripts"))
 
 import compare_evidence  # noqa: E402
+
+SCRIPT = Path(__file__).resolve().parents[1] / "bug-reproducer" / "scripts" / "compare_evidence.py"
 
 
 def capture(
@@ -101,6 +104,25 @@ class ClassifyTests(unittest.TestCase):
         )
         self.assertEqual(status, "INCONCLUSIVE")
         self.assertIn("timed out", reason)
+
+
+class CliRequiredFlagTests(unittest.TestCase):
+    def test_missing_reproduction_flag_fails(self):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "before.json",
+                "after.json",
+                "out.json",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(completed.returncode, 0)
+        combined = (completed.stderr or "") + (completed.stdout or "")
+        self.assertIn("--reproduction", combined)
 
 
 if __name__ == "__main__":

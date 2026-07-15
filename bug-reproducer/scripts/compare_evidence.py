@@ -50,7 +50,7 @@ def main() -> None:
     parser.add_argument(
         "--reproduction",
         choices=["confirmed", "unconfirmed"],
-        default="unconfirmed",
+        required=True,
     )
     parser.add_argument(
         "--full-suite",

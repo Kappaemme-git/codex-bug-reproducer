@@ -155,7 +155,7 @@ python3 "$SKILL_DIR/scripts/capture_command.py" --label reproduced --output ./ou
 
 - Run the exact same targeted command used for failing evidence.
 - Run the broadest relevant suite, typecheck, lint, or build.
-- Capture and classify the fixed run:
+- Capture and classify the fixed run. `--reproduction` is required; use `confirmed` only when the failing run matches the predicted bug:
 
 ```bash
 python3 "$SKILL_DIR/scripts/capture_command.py" --label fixed --output ./outputs/fixed.json -- npm test -- path/to/regression.test.ts
