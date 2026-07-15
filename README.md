@@ -24,6 +24,8 @@ You do not need to know the bug first. Bug Reproducer inspects contracts, bounda
 npx --yes codex-bug-reproducer@latest
 ```
 
+Preview without writing files: `npx --yes codex-bug-reproducer@latest -- --dry-run`. Successful installs write a `VERSION` stamp under the skill directory.
+
 This installs the skill into:
 
 ```text

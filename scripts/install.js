@@ -14,6 +14,7 @@ Usage:
 
 Options:
   --skills-dir PATH  Install into a custom Codex skills directory
+  --dry-run          Print source, destination, and version without writing
   --help             Show this help
 `);
 }
@@ -33,6 +34,10 @@ function parseArgs(argv) {
       options.help = true;
       continue;
     }
+    if (arg === "--dry-run") {
+      options.dryRun = true;
+      continue;
+    }
     if (arg === "--skills-dir") {
       const value = argv[index + 1];
       if (!value) throw new Error("--skills-dir requires a value");
@@ -48,6 +53,22 @@ function parseArgs(argv) {
 function defaultSkillsDir() {
   const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), ".codex");
   return path.join(codexHome, "skills");
+}
+
+function packageVersion() {
+  const pkgPath = path.resolve(__dirname, "..", "package.json");
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+  return pkg.version || "0.0.0";
+}
+
+function readInstalledVersion(destination) {
+  const versionPath = path.join(destination, "VERSION");
+  if (!fs.existsSync(versionPath)) return null;
+  try {
+    return fs.readFileSync(versionPath, "utf8").trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 function copyDirectory(source, destination) {
@@ -67,17 +88,55 @@ function main() {
     return;
   }
 
+  const version = packageVersion();
   const source = path.resolve(__dirname, "..", "bug-reproducer");
   const skillsDir = path.resolve(options.skillsDir || defaultSkillsDir());
   const destination = path.join(skillsDir, "bug-reproducer");
   if (!fs.existsSync(source)) throw new Error(`Cannot find bundled skill at ${source}`);
+  if (path.basename(destination) !== "bug-reproducer") {
+    throw new Error(`Refusing to install: destination must end with bug-reproducer (${destination})`);
+  }
+
+  const previousVersion = readInstalledVersion(destination);
+
+  if (options.dryRun) {
+    console.log("Dry run — no files will be written.");
+    console.log(`Package version: ${version}`);
+    console.log(`Source: ${source}`);
+    console.log(`Destination: ${destination}`);
+    if (previousVersion) {
+      console.log(`Currently installed: bug-reproducer@${previousVersion}`);
+    } else if (fs.existsSync(destination)) {
+      console.log("Destination exists (no VERSION stamp).");
+    } else {
+      console.log("Destination does not exist yet.");
+    }
+    return;
+  }
+
+  if (previousVersion) {
+    console.log(`Replacing bug-reproducer@${previousVersion} with @${version}`);
+  } else if (fs.existsSync(destination)) {
+    console.log(`Replacing existing bug-reproducer install with @${version}`);
+  }
 
   fs.mkdirSync(skillsDir, { recursive: true });
   fs.rmSync(destination, { recursive: true, force: true });
   copyDirectory(source, destination);
 
-  console.log("Installed bug-reproducer skill.");
-  console.log(`Location: ${destination}`);
+  fs.writeFileSync(path.join(destination, "VERSION"), version + "\n", "utf8");
+  const meta = {
+    version,
+    installedAt: new Date().toISOString(),
+    package: "codex-bug-reproducer",
+  };
+  fs.writeFileSync(
+    path.join(destination, "INSTALL_META.json"),
+    JSON.stringify(meta, null, 2) + "\n",
+    "utf8"
+  );
+
+  console.log(`Installed bug-reproducer skill v${version} at ${destination}`);
   console.log("");
   console.log("Restart Codex, then run:");
   console.log("  Use $bug-reproducer to scan this codebase for likely bugs, rank the strongest candidates, and ask before creating tests or changing code.");
