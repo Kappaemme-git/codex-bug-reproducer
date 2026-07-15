@@ -1,5 +1,61 @@
 # Report Context Schema
 
+## Discovery-only evidence JSON
+
+When a workflow ends without a fix (`REPRODUCED`, `NOT_REPRODUCED`, `NO_BUG_PROVEN`, or `INCONCLUSIVE`), write a minimal evidence object instead of inventing red-to-green fields. Prefer `$SKILL_DIR/scripts/write_status_evidence.py`.
+
+### Reproduced (no fix yet)
+
+```json
+{
+  "schema_version": 1,
+  "status": "REPRODUCED",
+  "reason": "Focused test failed for the predicted off-by-one.",
+  "reproduction": "confirmed",
+  "full_suite": "not-run",
+  "same_command": true,
+  "before": {
+    "schema_version": 1,
+    "label": "reproduced",
+    "command": ["python3", "-m", "unittest", "-v", "test_pagination.py"],
+    "exit_code": 1,
+    "timed_out": false,
+    "stdout": "",
+    "stderr": "AssertionError: ..."
+  },
+  "after": {}
+}
+```
+
+### No bug proven
+
+```json
+{
+  "schema_version": 1,
+  "status": "NO_BUG_PROVEN",
+  "reason": "Ranked candidates were rejected or not reached; no correctness defect proven in scope.",
+  "reproduction": "unconfirmed",
+  "full_suite": "not-run",
+  "same_command": true,
+  "before": {},
+  "after": {}
+}
+```
+
+Helper example:
+
+```bash
+python3 "$SKILL_DIR/scripts/write_status_evidence.py" \
+  --status REPRODUCED \
+  --reason "Focused test failed for the predicted off-by-one." \
+  --before ./outputs/reproduced.json \
+  --output ./outputs/bug-reproducer-evidence.json
+```
+
+`generate_report.py` accepts these objects: empty `after` (or both empty) still renders a valid Markdown report.
+
+## Context JSON
+
 Create a JSON object with these fields before running `generate_report.py`:
 
 ```json
