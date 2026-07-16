@@ -15,6 +15,13 @@
   "bin": {
     "codex-bug-reproducer": "scripts/install.js"
   },
+  "scripts": {
+    "test": "python3 -m unittest discover -s tests -v",
+    "compile": "python3 -m py_compile bug-reproducer/scripts/capture_command.py bug-reproducer/scripts/compare_evidence.py bug-reproducer/scripts/generate_report.py bug-reproducer/scripts/write_status_evidence.py"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "files": [
     "bug-reproducer",
     "scripts/install.js",

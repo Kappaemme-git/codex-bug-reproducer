@@ -20,9 +20,13 @@ You do not need to know the bug first. Bug Reproducer inspects contracts, bounda
 
 ## Installation
 
+Requires Node 18+ to install and Python 3 to run evidence scripts.
+
 ```bash
 npx --yes codex-bug-reproducer@latest
 ```
+
+Preview without writing files: `npx --yes codex-bug-reproducer@latest -- --dry-run`. Successful installs write a `VERSION` stamp under the skill directory and print a Python version/compile smoke check (use `--require-python` to fail install when Python is missing).
 
 This installs the skill into:
 
@@ -33,6 +37,8 @@ This installs the skill into:
 Restart Codex after installation.
 
 ## Usage
+
+Evidence tooling scripts live under the installed skill root (`~/.codex/skills/bug-reproducer/scripts/`), not under an arbitrary project’s `scripts/` directory. Resolve them from the skill install path (or `bug-reproducer/scripts/` when working in this repository).
 
 Open any project and call it directly:
 
